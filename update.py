@@ -7,7 +7,7 @@ import re
 import base64
 import unicodedata
 import xml.etree.ElementTree as ET
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 from datetime import datetime, timezone
 
 
@@ -63,6 +63,40 @@ PAGEVIEWS_API_BASE = "https://page-views-api.ratneshc.com/api/v1"
 
 # Cache en mémoire pendant la génération : évite de relire plusieurs fois le même compteur.
 _PAGEVIEWS_BUILD_CACHE = {}
+PAGEVIEWS_SNAPSHOT_FILE = "pageviews-snapshot.json"
+
+def read_pageviews_config():
+    if not os.path.isfile("pageviews-config.json"):
+        return ""
+    with open("pageviews-config.json", encoding="utf-8") as file:
+        config = json.load(file)
+    value = config.get("backend_url", "")
+    if not isinstance(value, str):
+        raise ValueError("backend_url doit être une chaîne")
+    value = value.strip().rstrip("/")
+    if value:
+        url = urlsplit(value)
+        if url.scheme != "https" or not url.netloc or url.path or url.query or url.fragment or url.username or url.password:
+            raise ValueError("backend_url doit être l'origine HTTPS du Worker, sans chemin")
+    return value
+
+PAGEVIEWS_BACKEND = read_pageviews_config()
+PAGEVIEWS_SOURCE = PAGEVIEWS_BACKEND or PAGEVIEWS_API_BASE
+
+def valid_pageviews(value):
+    return type(value) is int and 0 <= value <= 9007199254740991
+
+def load_pageviews_snapshot():
+    try:
+        with open(PAGEVIEWS_SNAPSHOT_FILE, encoding="utf-8") as file:
+            saved = json.load(file)
+        if saved.get("source") == PAGEVIEWS_SOURCE and isinstance(saved.get("entries"), dict):
+            return {k:v for k,v in saved["entries"].items() if isinstance(v,dict) and valid_pageviews(v.get("value")) and isinstance(v.get("at"),str)}
+    except (OSError, ValueError, AttributeError):
+        pass
+    return {}
+
+_PAGEVIEWS_SNAPSHOT = load_pageviews_snapshot()
 
 # Google Search Console :
 # - méthode recommandée avec ce site GitHub Pages : propriété « Préfixe d’URL » ;
@@ -104,55 +138,45 @@ def format_number(value):
 
 
 def get_pageview_fallback(path):
-    """
-    Lit le compteur au moment de la génération du site, sans incrémenter les vues.
+    """Lecture sans incrément. Le dernier snapshot réussi survit aux builds en panne."""
+    if path in _PAGEVIEWS_BUILD_CACHE:
+        return _PAGEVIEWS_BUILD_CACHE[path]
+    result = _PAGEVIEWS_SNAPSHOT.get(path)
+    if os.environ.get("DISABLE_PAGEVIEWS_BUILD_FETCH", "").lower() not in {"1", "true", "yes", "on"}:
+        query = "path=" + quote(path, safe="")
+        if not PAGEVIEWS_BACKEND:
+            query = "site=" + quote(PAGEVIEWS_SITE, safe="") + "&" + query
+        request = urllib.request.Request(f"{PAGEVIEWS_SOURCE}/views?{query}", headers={"User-Agent":"Legodingo13-Site-Builder/5.0", "Accept":"application/json", "Cache-Control":"no-cache"})
+        try:
+            with urllib.request.urlopen(request, timeout=5) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            value = payload.get("views")
+            if not valid_pageviews(value):
+                raise ValueError("Compteur invalide")
+            result = {"value":value,"at":datetime.now(timezone.utc).isoformat()}
+            _PAGEVIEWS_SNAPSHOT[path] = result
+            print(f"PageViews LIVE {path}: {value}")
+        except Exception as exc:
+            print(f"PageViews FALLBACK {path}: {exc}; snapshot={'oui' if result else 'non'}")
+    _PAGEVIEWS_BUILD_CACHE[path] = result
+    return result
 
-    Cette valeur n'est qu'un secours initial commun à tous les visiteurs. Elle ne
-    constitue jamais un minimum : dès que le navigateur obtient une réponse valide
-    de l'API, la valeur réseau remplace immédiatement cette valeur de build, même si
-    elle est plus basse.
+def save_pageviews_snapshot():
+    with open(PAGEVIEWS_SNAPSHOT_FILE, "w", encoding="utf-8") as file:
+        json.dump({"source":PAGEVIEWS_SOURCE,"entries":_PAGEVIEWS_SNAPSHOT},file,ensure_ascii=False,indent=2)
 
-    La clé historique PAGEVIEWS_BASE_PATH reste volontairement inchangée pour
-    continuer à lire et incrémenter les compteurs historiques existants.
-    """
-    cache_key = str(path or "").strip()
-    if not cache_key:
-        return None
-    if cache_key in _PAGEVIEWS_BUILD_CACHE:
-        return _PAGEVIEWS_BUILD_CACHE[cache_key]
-
-    # Permet de désactiver cet accès réseau pendant un test local si nécessaire.
-    if str(os.environ.get("DISABLE_PAGEVIEWS_BUILD_FETCH", "")).strip().lower() in {"1", "true", "yes", "on"}:
-        _PAGEVIEWS_BUILD_CACHE[cache_key] = None
-        return None
-
-    query = (
-        "site=" + quote(PAGEVIEWS_SITE, safe="")
-        + "&path=" + quote(cache_key, safe="")
-    )
-    request = urllib.request.Request(
-        f"{PAGEVIEWS_API_BASE}/views?{query}",
-        headers={
-            "User-Agent": "Legodingo13-Site-Builder/2.0",
-            "Accept": "application/json",
-            "Cache-Control": "no-cache",
-            "Pragma": "no-cache",
-        },
-    )
-
-    try:
-        with urllib.request.urlopen(request, timeout=6) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-        value = int(payload.get("views"))
-        if value < 0:
-            raise ValueError("Compteur négatif")
-        _PAGEVIEWS_BUILD_CACHE[cache_key] = value
-        return value
-    except Exception as exc:
-        # La génération du site ne doit jamais échouer à cause du service de vues.
-        print(f"Page Views : impossible de lire {cache_key!r} pendant le build : {exc}")
-        _PAGEVIEWS_BUILD_CACHE[cache_key] = None
-        return None
+def pageviews_markup(path, extra_paths=()):
+    item = get_pageview_fallback(path)
+    for p in extra_paths:
+        get_pageview_fallback(p)
+    entries = {p:_PAGEVIEWS_SNAPSHOT[p] for p in (path,*extra_paths) if p in _PAGEVIEWS_SNAPSHOT}
+    value = item["value"] if item else None
+    attrs = {"view-site":PAGEVIEWS_SITE,"view-path":path,"view-backend":PAGEVIEWS_BACKEND,
+             "view-fallback":"" if value is None else str(value),"view-fallback-at":item["at"] if item else "",
+             "view-snapshot":json.dumps(entries,ensure_ascii=False,separators=(",",":"))}
+    attributes = " ".join(f'data-{k}="{html.escape(v,quote=True)}"' for k,v in attrs.items())
+    text = "…" if value is None else format_number(value)
+    return f'''<div class="page-view-counter" {attributes} aria-label="Nombre de vues de cette page" title="Nombre de vues de cette page"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5c-5.5 0-9.6 4.6-10.8 6.2a1.3 1.3 0 0 0 0 1.6C2.4 14.4 6.5 19 12 19s9.6-4.6 10.8-6.2a1.3 1.3 0 0 0 0-1.6C21.6 9.6 17.5 5 12 5Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm0-2.2a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6Z"/></svg><span class="page-view-number">{text}</span></div>'''
 
 def read_previous_youtube_count():
     if not os.path.exists("last-update.txt"):
@@ -379,8 +403,20 @@ discord_request = urllib.request.Request(
     headers={"User-Agent": "Mozilla/5.0"},
 )
 
-with urllib.request.urlopen(discord_request, timeout=30) as response:
-    discord_data = json.loads(response.read().decode("utf-8"))
+try:
+    with urllib.request.urlopen(discord_request, timeout=15) as response:
+        discord_data = json.loads(response.read().decode("utf-8"))
+except Exception as error:
+    print("Discord indisponible ; conservation des dernières statistiques connues :", error)
+    discord_data = {}
+    try:
+        with open("last-update.txt", encoding="utf-8") as file:
+            for line in file:
+                for label,key in (("Membres Discord :", "approximate_member_count"), ("En ligne Discord :", "approximate_presence_count")):
+                    if line.startswith(label):
+                        discord_data[key] = line.split(":",1)[1].strip()
+    except OSError:
+        pass
 
 guild = discord_data.get("guild", {})
 guild_name = html.escape(guild.get("name", "Legodingo13 - Serv FOE FR"))
@@ -3225,168 +3261,6 @@ SCRIPT = r"""
 })();
 
 (function () {
-    const counter = document.querySelector(".page-view-counter");
-    if (!counter) return;
-
-    const number = counter.querySelector(".page-view-number");
-    const site = counter.dataset.viewSite;
-    const path = counter.dataset.viewPath;
-    const rawEmbeddedFallback = (counter.dataset.viewFallback || "").trim();
-    const embeddedFallback = rawEmbeddedFallback === "" ? null : Number(rawEmbeddedFallback);
-
-    if (!site || !path || !number) return;
-
-    const base = "https://page-views-api.ratneshc.com/api/v1";
-    const query = `site=${encodeURIComponent(site)}&path=${encodeURIComponent(path)}`;
-    // v4 repart sur un cache propre : les anciennes valeurs v2/v3 qui ont pu
-    // servir de plancher ne sont volontairement pas migrées.
-    const cacheKey = `legodingo13:pageviews:v4:${site}:${path}`;
-    const formatter = new Intl.NumberFormat("fr-FR");
-    const debug = new URLSearchParams(window.location.search).get("debugviews") === "1";
-
-    function logDebug(...args) {
-        if (debug) console.info("[Legodingo13 PageViews]", ...args);
-    }
-
-    function parseCounter(raw) {
-        if (raw === null || raw === undefined) return null;
-        const clean = String(raw).trim();
-        if (!clean) return null;
-        const value = Number(clean);
-        return Number.isFinite(value) && value >= 0 ? value : null;
-    }
-
-    function readLocalCache() {
-        try {
-            return parseCounter(localStorage.getItem(cacheKey));
-        } catch (_) {
-            return null;
-        }
-    }
-
-    function writeLocalCache(value) {
-        const parsed = Number(value);
-        if (!Number.isFinite(parsed) || parsed < 0) return;
-        try {
-            localStorage.setItem(cacheKey, String(parsed));
-        } catch (_) {
-            // Le compteur continue de fonctionner même si le stockage local est bloqué.
-        }
-    }
-
-    function displayViews(value, source) {
-        const views = Number(value);
-        if (!Number.isFinite(views) || views < 0) return false;
-        number.textContent = formatter.format(views);
-        counter.dataset.viewSource = source || "network";
-        counter.title = `${number.textContent} vue${views > 1 ? "s" : ""} de cette page`;
-        logDebug("Affichage", { views, source: source || "network", path });
-        return true;
-    }
-
-    // Valeur initiale uniquement : priorité au dernier build commun, puis au cache
-    // local v4. Aucune de ces valeurs ne pourra bloquer une réponse réseau ultérieure.
-    const localFallback = readLocalCache();
-    if (Number.isFinite(embeddedFallback) && embeddedFallback >= 0) {
-        displayViews(embeddedFallback, "build");
-    } else if (localFallback !== null) {
-        displayViews(localFallback, "cache");
-    } else {
-        number.textContent = "…";
-        counter.title = "Chargement du nombre de vues…";
-    }
-
-    function sleep(ms) {
-        return new Promise(resolve => setTimeout(resolve, ms));
-    }
-
-    async function fetchWithTimeout(url, timeoutMs) {
-        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-        const timeout = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
-        try {
-            return await fetch(url, {
-                method: "GET",
-                cache: "no-store",
-                credentials: "omit",
-                keepalive: true,
-                signal: controller ? controller.signal : undefined
-            });
-        } finally {
-            if (timeout) clearTimeout(timeout);
-        }
-    }
-
-    async function trackVisit() {
-        try {
-            const response = await fetchWithTimeout(`${base}/track?${query}`, 7000);
-            logDebug("/track", response.status);
-            if (!response.ok) {
-                const error = new Error(`HTTP ${response.status}`);
-                error.status = response.status;
-                throw error;
-            }
-            return true;
-        } catch (error) {
-            console.warn("Suivi de visite indisponible, lecture du compteur quand même tentée :", error);
-            return false;
-        }
-    }
-
-    async function readViewsOnce() {
-        const response = await fetchWithTimeout(`${base}/views?${query}`, 7000);
-        logDebug("/views", response.status);
-        if (!response.ok) {
-            const error = new Error(`HTTP ${response.status}`);
-            error.status = response.status;
-            throw error;
-        }
-        const data = await response.json();
-        const views = Number(data.views);
-        if (!Number.isFinite(views) || views < 0) throw new Error("Compteur invalide");
-        return views;
-    }
-
-    async function refreshViews() {
-        let lastError = null;
-        const delays = [0, 1000, 3000];
-
-        for (const delay of delays) {
-            if (delay) await sleep(delay);
-            try {
-                const views = await readViewsOnce();
-                // IMPORTANT : une réponse réseau valide est la source de vérité.
-                // On ne fait plus Math.max() avec une ancienne valeur de cache/build.
-                writeLocalCache(views);
-                displayViews(views, "network");
-                return true;
-            } catch (error) {
-                lastError = error;
-                if (error && error.status === 429) break;
-            }
-        }
-
-        console.warn("Lecture du compteur temporairement indisponible :", lastError);
-        // Le build/cache n'est utilisé qu'en secours quand le réseau est indisponible.
-        if (number.textContent === "…") {
-            number.textContent = "—";
-            counter.title = "Compteur de vues temporairement indisponible";
-        } else {
-            counter.title += " (dernière valeur connue)";
-        }
-        return false;
-    }
-
-    async function updateCounter() {
-        // On attend la tentative d'incrémentation avant de lire le total afin que
-        // la visite courante puisse apparaître immédiatement lorsqu'elle est éligible.
-        await trackVisit();
-        await refreshViews();
-    }
-
-    updateCounter();
-})();
-
-(function () {
     const button = document.getElementById("backToTop");
     if (!button) return;
 
@@ -3504,7 +3378,7 @@ bindFoeArrowStates(document);
     if ("serviceWorker" in navigator) {
         window.addEventListener("load", function () {
             navigator.serviceWorker
-                .register(SITE_SCOPE + "sw.js?v=2", { scope: SITE_SCOPE })
+                .register(SITE_SCOPE + "sw.js?v=5", { scope: SITE_SCOPE, updateViaCache: "none" })
                 .catch(function (error) {
                     console.warn("Service worker Legodingo13 non enregistré :", error);
                 });
@@ -3551,24 +3425,10 @@ bindFoeArrowStates(document);
 
     async function trackShortcutInstallation() {
         const strip = document.getElementById("installShortcutStrip");
-        if (!strip) return;
-
-        const site = strip.dataset.installViewSite;
-        const path = strip.dataset.installViewPath;
-        if (!site || !path) return;
-
-        const base = "https://page-views-api.ratneshc.com/api/v1";
-        const query = `site=${encodeURIComponent(site)}&path=${encodeURIComponent(path)}`;
-
-        try {
-            await fetch(`${base}/track?${query}`, {
-                method: "GET",
-                cache: "no-store",
-                keepalive: true
-            });
-        } catch (error) {
-            console.warn("Compteur d'installations indisponible :", error);
-        }
+        if (!strip || !window.LegodingoViews) return;
+        if (location.origin !== "https://legodingo13.github.io") return;
+        try { await window.LegodingoViews.track(strip.dataset.installViewPath); }
+        catch (error) { console.warn("Compteur d'installations indisponible :", error); }
     }
 
     window.addEventListener("appinstalled", function () {
@@ -5772,9 +5632,8 @@ def shell(filename, active, title, description, body, robots="index, follow, max
         if filename == "index.html"
         else PAGEVIEWS_BASE_PATH + "/" + filename
     )
-    view_fallback = get_pageview_fallback(view_path)
-    view_fallback_attr = "" if view_fallback is None else str(int(view_fallback))
-    view_fallback_text = "…" if view_fallback is None else format_number(view_fallback)
+    extra_paths = tuple(PAGEVIEWS_BASE_PATH + "/" + name for name in ("discord.html","youtube.html","profil.html","tutoriels.html","__shortcut_installations__")) if filename == "index.html" else ()
+    view_markup = pageviews_markup(view_path, extra_paths)
     json_ld_markup = ""
     if structured_data:
         payloads = structured_data if isinstance(structured_data, list) else [structured_data]
@@ -5853,19 +5712,7 @@ window.addEventListener("appinstalled", function () {{
 </header>
 <div class="content">{body}</div>
 <footer class="footer">
-    <div
-        class="page-view-counter"
-        data-view-site="{PAGEVIEWS_SITE}"
-        data-view-path="{view_path}"
-        data-view-fallback="{view_fallback_attr}"
-        aria-label="Nombre de vues de cette page"
-        title="Nombre de vues de cette page"
-    >
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path d="M12 5c-5.5 0-9.6 4.6-10.8 6.2a1.3 1.3 0 0 0 0 1.6C2.4 14.4 6.5 19 12 19s9.6-4.6 10.8-6.2a1.3 1.3 0 0 0 0-1.6C21.6 9.6 17.5 5 12 5Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm0-2.2a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6Z"/>
-        </svg>
-        <span class="page-view-number">{view_fallback_text}</span>
-    </div>
+    {view_markup}
     <div class="footer-copy">
         Dernière mise à jour automatique : <strong>{updated}</strong><br>
         <small>Site communautaire Legodingo13 • Forge of Empires</small>
@@ -5879,6 +5726,7 @@ window.addEventListener("appinstalled", function () {{
         <path d="M6 15l6-6 6 6"></path>
     </svg>
 </button>
+<script src="/site-internet-legodingo13/pageviews.js?v=5"></script>
 {SCRIPT}
 </body>
 </html>"""
@@ -6275,6 +6123,8 @@ a { color:#ffd493; }
 .guide-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; padding:0 38px 34px; }
 .guide-button { display:inline-block; padding:12px 17px; border-radius:11px; text-decoration:none; color:#1d160f; background:linear-gradient(135deg,#ffd493,#e8a34b); font-weight:800; }
 .guide-button.secondary { color:#eceff5; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); }
+.guide-footer .page-view-counter { display:inline-flex; align-items:center; gap:7px; float:left; font-size:13px; color:#d9dce3; }
+.guide-footer .page-view-counter svg { width:18px; height:18px; fill:currentColor; }
 .guide-footer { padding:20px 30px 26px; border-top:1px solid rgba(255,255,255,.08); color:#9ba3ae; text-align:center; font-size:12px; }
 @media (max-width:700px) { body{padding:16px 9px;background-attachment:scroll}.guide-card{border-radius:19px}.guide-head{padding:24px 18px 18px}.guide-content{padding:23px 18px 28px}.guide-actions{padding:0 18px 28px}.guide-images-grid{grid-template-columns:1fr}.guide-size-medium .guide-figure img,.guide-size-small .guide-figure img{max-width:100%} }
 '''
@@ -6336,6 +6186,7 @@ a { color:#ffd493; }
         }
         json_ld = json.dumps([article_schema, breadcrumb_schema], ensure_ascii=False, separators=(",", ":"))
 
+        guide_views = pageviews_markup(PAGEVIEWS_BASE_PATH + "/t/" + filename_slug + ".html")
         share_page = f'''<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -6381,9 +6232,10 @@ a { color:#ffd493; }
 <a class="guide-button" href="{escaped_target}">Voir ce tutoriel sur la page principale</a>
 <a class="guide-button secondary" href="../tutoriels.html">Tous les tutoriels</a>
 </div>
-<footer class="guide-footer">Guide Forge of Empires publié par Legodingo13.</footer>
+<footer class="guide-footer">{guide_views}Guide Forge of Empires publié par Legodingo13.</footer>
 </article>
 </main>
+<script src="/site-internet-legodingo13/pageviews.js?v=5"></script>
 </body>
 </html>'''
         with open(os.path.join("_site", "t", filename_slug + ".html"), "w", encoding="utf-8") as file:
@@ -6393,6 +6245,8 @@ a { color:#ffd493; }
 
 
 
+if not os.path.isfile("pageviews.js"):
+    raise FileNotFoundError("pageviews.js manquant : ajouter le fichier du pack à la racine du dépôt")
 if os.path.exists("_site"):
     shutil.rmtree("_site")
 os.makedirs("_site", exist_ok=True)
@@ -6428,7 +6282,7 @@ manifest = {
 with open("_site/manifest.webmanifest", "w", encoding="utf-8") as f:
     json.dump(manifest, f, ensure_ascii=False, indent=2)
 
-service_worker = """const CACHE_NAME = "legodingo13-pwa-v3";
+service_worker = """const CACHE_NAME = "legodingo13-pwa-v5";
 const APP_SHELL = [
     "./",
     "./index.html",
@@ -6466,6 +6320,9 @@ self.addEventListener("fetch", event => {
     // CRITIQUE : ne jamais intercepter ni mettre en cache une API externe.
     // Les appels Page Views restent donc totalement hors du cache PWA.
     if (requestUrl.origin !== self.location.origin) return;
+    if (!requestUrl.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
+    // Dynamic counter module is never supplied from PWA cache.
+    if (requestUrl.pathname.endsWith("/pageviews.js")) return;
 
     event.respondWith(
         fetch(event.request)
@@ -6685,62 +6542,8 @@ home_admin_markup = r"""
     }
 
     async function readCounter(path) {
-        const site = statsModal.dataset.viewSite;
-        if (!site || !path) throw new Error("Compteur non configuré");
-        const base = "https://page-views-api.ratneshc.com/api/v1";
-        const query = `site=${encodeURIComponent(site)}&path=${encodeURIComponent(path)}`;
-        const cacheKey = `legodingo13:pageviews:v4:${site}:${path}`;
-        const isInstallCounter = path === statsModal.dataset.installPath;
-        let lastError = null;
-
-        for (const delay of [0, 1000, 3000]) {
-            if (delay) await new Promise(resolve => setTimeout(resolve, delay));
-            try {
-                const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-                const timeout = controller ? setTimeout(() => controller.abort(), 7000) : null;
-                let response;
-                try {
-                    response = await fetch(`${base}/views?${query}`, {
-                        method: "GET",
-                        cache: "no-store",
-                        credentials: "omit",
-                        signal: controller ? controller.signal : undefined
-                    });
-                } finally {
-                    if (timeout) clearTimeout(timeout);
-                }
-                if (!response.ok) {
-                    const error = new Error(`HTTP ${response.status}`);
-                    error.status = response.status;
-                    throw error;
-                }
-                const data = await response.json();
-                const views = Number(data.views);
-                if (!Number.isFinite(views) || views < 0) throw new Error("Valeur de compteur invalide");
-
-                // La réponse réseau valide remplace toujours le cache, même si elle
-                // est inférieure à une ancienne valeur locale.
-                try { localStorage.setItem(cacheKey, String(views)); } catch (_) {}
-                return views;
-            } catch (error) {
-                lastError = error;
-                if (error && error.status === 429) break;
-            }
-        }
-
-        // Secours uniquement si l'API est indisponible : cache v4 de ce navigateur.
-        try {
-            const raw = localStorage.getItem(cacheKey);
-            if (raw !== null && String(raw).trim() !== "") {
-                const cached = Number(raw);
-                const valid = isInstallCounter
-                    ? Number.isFinite(cached) && cached >= 0
-                    : Number.isFinite(cached) && cached >= 0;
-                if (valid) return cached;
-            }
-        } catch (_) {}
-
-        throw lastError || new Error("Compteur indisponible");
+        if (!window.LegodingoViews) throw new Error("Module compteur indisponible");
+        return window.LegodingoViews.read(path);
     }
 
     async function loadStats() {
@@ -6763,7 +6566,8 @@ home_admin_markup = r"""
         ]);
 
         if (results[0].status === "fulfilled") {
-            installCount.textContent = formatStat(results[0].value);
+            installCount.textContent = formatStat(results[0].value.value);
+            installCount.title = results[0].value.source;
         } else {
             installCount.textContent = "—";
         }
@@ -6775,18 +6579,20 @@ home_admin_markup = r"""
             const node = document.querySelector(`[data-home-page-stat="${key}"]`);
             if (!node) return;
             if (result.status === "fulfilled") {
-                node.textContent = formatStat(result.value);
-                total += result.value;
+                node.textContent = formatStat(result.value.value);
+                node.title = result.value.source;
+                total += result.value.value;
                 successfulPages += 1;
             } else {
                 node.textContent = "—";
             }
         });
-        totalCount.textContent = successfulPages ? formatStat(total) : "—";
+        totalCount.textContent = successfulPages === pages.length ? formatStat(total) : "—";
 
         const failed = results.filter(result => result.status === "rejected").length;
-        if (failed) {
-            statsError.textContent = "Une ou plusieurs statistiques sont temporairement indisponibles.";
+        const stale = results.some(result => result.status === "fulfilled" && (result.value.source !== "network" || result.value.error));
+        if (failed || stale) {
+            statsError.textContent = "Une ou plusieurs statistiques sont indisponibles ou proviennent de la dernière valeur connue.";
         }
     }
 
@@ -8762,6 +8568,7 @@ assets = [
     "discord_presentation_2.png",
     "tutoriels-data.json",
     "admin-config.js",
+    "pageviews.js",
 
     # Logos des sites tiers
     "forgedb.png",
@@ -8846,6 +8653,8 @@ for filename in os.listdir("."):
 # =========================================================
 # FICHIER DE SUIVI
 # =========================================================
+
+save_pageviews_snapshot()
 
 with open("last-update.txt", "w", encoding="utf-8") as f:
     f.write(f"Dernière mise à jour : {updated}\n")
