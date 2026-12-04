@@ -37,6 +37,7 @@ BANANA_FOE_URL = "https://foe-for-bananas.com/fr/"
 BANANA_DB_URL = "https://foe-buildings-database.streamlit.app/"
 FOE_TOOLS_URL = "https://foe.tools/fr/"
 UNOFFICIAL_WIKI_URL = "https://forgeofempires.wiki/"
+SATURNE_URL = "https://foe-saturne.jimdofree.com/"
 FOE_OFFICIAL_DISCORD_URL = "https://discord.com/invite/EFcGBJcvGz"
 
 # Extensions
@@ -7054,6 +7055,12 @@ document.addEventListener("DOMContentLoaded", function () {{
                 <div class="tile-detail">Accéder au wiki communautaire non officiel de Forge of Empires.</div>
                 <div class="external-badge">SITE TIERS</div>
             </a>
+            <a class="tile" href="{SATURNE_URL}" target="_blank" rel="noopener noreferrer">
+                <img src="foe_saturne.png" loading="lazy" decoding="async" class="tile-logo third-party-logo wide" alt="Logo Saturne of Empires">
+                <div class="tile-title">Saturne</div>
+                <div class="tile-detail">Site de fans français consacré à Forge of Empires.</div>
+                <div class="external-badge">SITE TIERS</div>
+            </a>
         </div>
     </div>
 </section>
@@ -8578,6 +8585,7 @@ assets = [
     "foe_for_bananas_logo.png",
     "foe_tools.png",
     "foe_unofficial_wiki.png",
+    "foe_saturne.png",
 
     # Logos des extensions
     "foe_hammer.png",
