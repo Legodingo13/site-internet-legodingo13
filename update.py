@@ -5665,6 +5665,19 @@ def navigation(active):
     return "".join(parts)
 
 
+# Motifs décoratifs validés (aucune incidence sur les compteurs).
+MOTIF_CSS = r"""
+.stat.final-motif{position:relative;isolation:isolate;overflow:hidden}
+.stat.final-motif::before{content:"";position:absolute;inset:0;z-index:-1;background-repeat:no-repeat;pointer-events:none;}
+.stat.final-motif[data-motif="ages"]::before{background-image:url("motif-ages.webp");background-size:var(--pan-size,cover);background-position:var(--pan-pos,center);opacity:var(--intensity,0);}
+.stat.final-motif[data-motif="village"]::before{background-image:url("motif-village.webp");background-position:right center;background-size:cover;opacity:calc(var(--intensity,0)*.93);mask-image:linear-gradient(90deg,transparent 0%,#0007 38%,#000 85%);}
+.stat.final-motif>*{position:relative;z-index:1}.stat.final-motif .number,.stat.final-motif .label{text-shadow:0 1px 5px #0006}
+"""
+MOTIF_SCRIPT = r"""
+<script>(()=>{const els=[...document.querySelectorAll('.stat.final-motif[data-motif="ages"]')];const update=()=>{for(const e of els){const w=e.clientWidth,h=e.clientHeight;if(!w||!h)continue;const W=w*2,H=h,IW=2048,IH=969,s=Math.max(W/IW,H/IH),sw=IW*s,sh=IH*s,x=e.dataset.orientation==='right'?w:0,y=(H-sh)*Number(e.dataset.framing)/100;e.style.setProperty('--pan-size',`${sw}px ${sh}px`);e.style.setProperty('--pan-pos',`${(W-sw)/2-x}px ${y}px`);}};update();window.addEventListener('resize',update);if(window.ResizeObserver){const ro=new ResizeObserver(update);els.forEach(e=>ro.observe(e));}})();</script>
+"""
+
+
 def shell(filename, active, title, description, body, robots="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1", og_image="logo.png", og_type="website", canonical_override=None, structured_data=None):
     canonical = canonical_override or (SITE_BASE + ("" if filename == "index.html" else filename))
     og_image_url = og_image if str(og_image).startswith(("http://", "https://")) else SITE_BASE + str(og_image).lstrip("/")
@@ -5685,6 +5698,11 @@ def shell(filename, active, title, description, body, robots="index, follow, max
             for payload in payloads
             if isinstance(payload, dict)
         )
+
+    # Le recadrage est identique à l'aperçu final, y compris sur mobile.
+    has_motifs = filename in ("index.html", "discord.html", "youtube.html")
+    motif_style = f"<style>{MOTIF_CSS}</style>" if has_motifs else ""
+    motif_script = MOTIF_SCRIPT if has_motifs else ""
 
     page = f"""<!DOCTYPE html>
 <html lang="fr">
@@ -5732,6 +5750,7 @@ window.addEventListener("appinstalled", function () {{
 {GOOGLE_META}
 {json_ld_markup}
 <style>{CSS}</style>
+{motif_style}
 </head>
 <body>
 <main class="page">
@@ -5769,6 +5788,7 @@ window.addEventListener("appinstalled", function () {{
 </button>
 <script src="/site-internet-legodingo13/pageviews.js?v=5"></script>
 {SCRIPT}
+{motif_script}
 </body>
 </html>"""
 
@@ -7108,8 +7128,8 @@ document.addEventListener("DOMContentLoaded", function () {{
 </script>
 
 <div class="stats">
-    <div class="stat"><span class="number">{member_count}</span><span class="label">membres sur le serveur Discord</span></div>
-    <div class="stat"><span class="number">{youtube_subscribers}</span><span class="label">abonnés sur YouTube</span></div>
+    <div class="stat final-motif" data-framing="34" data-motif="ages" data-orientation="left" style="--intensity:0.2;"><span class="number">{member_count}</span><span class="label">membres sur le serveur Discord</span></div>
+    <div class="stat final-motif" data-framing="34" data-motif="ages" data-orientation="right" style="--intensity:0.2;"><span class="number">{youtube_subscribers}</span><span class="label">abonnés sur YouTube</span></div>
 </div>
 
 <div class="home-menu-accordion" id="homeMenuAccordion">
@@ -7345,8 +7365,8 @@ de la communauté francophone de Forge of Empires !
 </p>
 <img src="discord_presentation_1.png" class="discord-presentation-image" loading="lazy" decoding="async" alt="Présentation visuelle du serveur Discord Legodingo13 - Serv FOE FR">
 <div class="stats">
-    <div class="stat"><span class="number">{member_count}</span><span class="label">membres sur le serveur</span></div>
-    <div class="stat"><span class="number">{online_count}</span><span class="label"><span class="online-dot"></span>membres actuellement en ligne</span></div>
+    <div class="stat final-motif" data-framing="34" data-motif="ages" data-orientation="left" style="--intensity:0.2;"><span class="number">{member_count}</span><span class="label">membres sur le serveur</span></div>
+    <div class="stat final-motif" data-framing="34" data-motif="ages" data-orientation="right" style="--intensity:0.2;"><span class="number">{online_count}</span><span class="label"><span class="online-dot"></span>membres actuellement en ligne</span></div>
 </div>
 <p class="lead">Le serveur Discord de Legodingo13 compte actuellement <strong class="gold">{member_count} membres</strong>, dont environ <strong class="gold">{online_count} membres en ligne</strong>.</p>
 <a class="primary-button" href="https://discord.gg/{DISCORD_INVITE}" target="_blank" rel="noopener noreferrer">Rejoindre le serveur Discord</a>
@@ -7891,7 +7911,7 @@ youtube_body = f"""
 <h1>Chaîne YouTube Legodingo13</h1>
 <p class="lead">Retrouve la chaîne YouTube officielle de Legodingo13 et les contenus autour de Forge of Empires et de sa communauté.</p>
 <div class="youtube-summary">
-    <div class="stat"><span class="number">{youtube_subscribers}</span><span class="label">abonnés YouTube</span></div>
+    <div class="stat final-motif" data-framing="34" data-motif="village" data-orientation="normal" style="--intensity:0.3;"><span class="number">{youtube_subscribers}</span><span class="label">abonnés YouTube</span></div>
     <a class="youtube-channel-action" href="{YOUTUBE_URL}" target="_blank" rel="noopener noreferrer">Ouvrir la chaîne YouTube</a>
 </div>
 {youtube_recent_markup}
@@ -8710,6 +8730,8 @@ with open("_site/.nojekyll", "w", encoding="utf-8") as f:
 
 assets = [
     "fond.png",
+    "motif-ages.webp",
+    "motif-village.webp",
 
     # Fonds animés des menus déroulants de la page d'accueil
     "home_menu_bg_01.png",
