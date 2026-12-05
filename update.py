@@ -3171,6 +3171,46 @@ h2 { margin: 10px 0 16px; }
     .home-page-stats-list { grid-template-columns: 1fr; }
 }
 
+/* Historique des visites — proposition A */
+#homeStatsModal .home-stats-modal{width:min(100%,1040px);padding:26px;scrollbar-color:#786044 #211c20;}
+#homeStatsModal .home-stats-head{align-items:center;margin-bottom:0;}
+#homeStatsModal .home-stats-head h3{margin:0;font-size:23px;}
+.pv-history{--line:#7b83ff;--bars:#43c58b;--panel:#1b1e26;--muted:#a9b0c1;--grid:#ffffff18;color:#f1f0f3;min-width:0;border:1px solid #ffffff13;border-radius:15px;background:var(--panel);padding:20px;}
+.pv-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+.pv-kicker{font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin:0 0 7px;}
+.pv-heading{font-size:20px;line-height:1.2;font-weight:800;margin:0 0 6px;}
+.pv-sub{font-size:12px;color:var(--muted);margin:0;line-height:1.5;}
+.pv-ranges{display:flex;gap:3px;padding:4px;background:#0003;border:1px solid #ffffff10;border-radius:10px;flex-wrap:nowrap;}
+.pv-ranges button{font:inherit;font-weight:700;font-size:12px;padding:8px 11px;background:transparent;color:var(--muted);border:1px solid transparent;border-radius:7px;white-space:nowrap;}
+.pv-ranges button:hover{background:#ffffff0b;transform:none;}
+.pv-ranges button[aria-pressed=true]{background:color-mix(in srgb,var(--line) 17%,#1b1b20);border-color:color-mix(in srgb,var(--line) 38%,transparent);color:var(--line);}
+.pv-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:17px 0;}
+.pv-kpi{min-width:0;border:1px solid #ffffff10;border-radius:10px;padding:12px 14px;background:#ffffff04;}
+.pv-kpi span{display:block;color:var(--muted);font-size:11px;font-weight:700;margin-bottom:5px;line-height:1.35;}
+.pv-kpi strong{display:block;font-size:clamp(19px,3vw,30px);letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.2;}
+.pv-kpi:nth-child(1) strong{color:var(--bars)}.pv-kpi:nth-child(2) strong{color:var(--line)}
+.pv-kpi small{display:block;font-size:10px;color:var(--muted);margin-top:5px;line-height:1.35;}
+.pv-legend{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:11px;font-weight:650;margin:10px 0 3px;}
+.pv-key{display:inline-flex;align-items:center;gap:6px;}
+.pv-dot{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--bars);}
+.pv-dot.line{background:var(--line);height:3px;width:18px;border-radius:4px;}
+.pv-plot{position:relative;min-width:0;outline:none;border-radius:8px;touch-action:pan-y;}
+.pv-plot:focus-visible{outline:2px solid var(--line);outline-offset:3px;}
+.pv-plot svg{display:block;width:100%;height:auto;overflow:visible;user-select:none;}
+.pv-plot svg text{font-family:Arial,Helvetica,sans-serif;fill:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;}
+.pv-plot svg .pv-grid{stroke:var(--grid);stroke-width:1;}
+.pv-plot svg .pv-cum{stroke:var(--line);stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+.pv-plot svg .pv-bars{fill:var(--bars);opacity:.88;}
+.pv-plot svg .pv-guide{stroke:#eee9;stroke-width:1;stroke-dasharray:4 4;}
+.pv-plot svg .pv-marker{fill:var(--line);stroke:#222;stroke-width:2;}
+.pv-tooltip{pointer-events:none;position:absolute;z-index:5;min-width:160px;max-width:215px;padding:10px 12px;border:1px solid #ffffff29;background:#12151df5;box-shadow:0 8px 25px #0006;border-radius:9px;color:white;font-size:12px;line-height:1.5;}
+.pv-tooltip[hidden]{display:none;}.pv-tooltip b{font-size:12px;display:block;margin-bottom:5px;text-transform:capitalize;}.pv-tooltip div{display:flex;justify-content:space-between;gap:15px;color:#cbd0da;}.pv-tooltip strong{color:white;}
+.pv-selected{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 12px;background:#0002;border:1px solid #ffffff0d;border-radius:9px;color:var(--muted);font-size:11px;line-height:1.5;margin:8px 0;}
+.pv-selected strong{color:#f3f1f4;font-size:12px;}.pv-foot{display:flex;justify-content:space-between;gap:9px;flex-wrap:wrap;color:var(--muted);font-size:10px;line-height:1.5;margin-top:8px;}
+#homeStatsModal .home-stats-note{margin-top:2px;}#homeStatsModal .home-stats-error:empty{display:none;}
+@media(max-width:650px){#homeStatsModal{padding:9px;}#homeStatsModal .home-stats-modal{padding:15px;max-height:calc(100dvh - 18px);border-radius:14px;}#homeStatsModal .home-stats-head{gap:7px;align-items:flex-start;padding-right:25px;}#homeStatsModal .home-stats-head h3{font-size:20px;}.pv-history{padding:12px;}.pv-top{gap:10px;}.pv-heading{font-size:17px;}.pv-ranges{width:100%;}.pv-ranges button{flex:1;padding:8px 4px;font-size:11px;}.pv-kpis{gap:5px;margin:12px 0;}.pv-kpi{padding:9px 7px;}.pv-kpi span{font-size:10px;}.pv-kpi small{font-size:9px;}.pv-legend{font-size:10px;}.pv-tooltip{min-width:140px;padding:8px;font-size:11px;}.pv-foot{font-size:10px;}.pv-open-preview{left:6px;bottom:6px;padding:7px 9px;font-size:11px;}}
+.pv-status{font-size:12px;color:var(--muted);line-height:1.55;margin:10px 0;} .pv-reload{font-size:11px;padding:5px 9px;border:1px solid #ffffff20;background:#ffffff09;color:#ddd;border-radius:6px;cursor:pointer;} .pv-reload:disabled{opacity:.5;} .pv-history [hidden]{display:none!important;}
+
 """
 
 SCRIPT = r"""
@@ -6283,7 +6323,7 @@ manifest = {
 with open("_site/manifest.webmanifest", "w", encoding="utf-8") as f:
     json.dump(manifest, f, ensure_ascii=False, indent=2)
 
-service_worker = """const CACHE_NAME = "legodingo13-pwa-v5";
+service_worker = """const CACHE_NAME = "legodingo13-pwa-v6";
 const APP_SHELL = [
     "./",
     "./index.html",
@@ -6392,6 +6432,7 @@ home_admin_markup = r"""
     id="homeStatsModal"
     class="tutorial-modal-overlay"
     data-view-site="__PAGEVIEWS_SITE__"
+    data-history-backend="__HISTORY_BACKEND__"
     data-install-path="__INSTALL_PATH__"
     data-home-path="__HOME_PATH__"
     data-discord-path="__DISCORD_PATH__"
@@ -6419,6 +6460,16 @@ home_admin_markup = r"""
                 <span class="home-stats-admin-pill">Données administrateur</span>
             </div>
 
+<section aria-label="Historique des visites" class="pv-history" data-design="a">
+<div class="pv-top"><div><p class="pv-kicker">Fréquentation · toutes les pages du site</p><h4 class="pv-heading">Évolution des visites du site</h4><p class="pv-sub">Courbe cumulative et visites quotidiennes · survol interactif</p></div>
+<div aria-label="Période d’analyse" class="pv-ranges" role="group"><button aria-pressed="false" data-range="7" type="button">7 jours</button><button aria-pressed="true" data-range="30" type="button">30 jours</button><button aria-pressed="false" data-range="365" type="button">1 an</button><button aria-pressed="false" data-range="all" type="button">Depuis le début</button></div></div>
+<p class="pv-status" role="status">Chargement de l’historique…</p>
+<div class="pv-kpis"><div class="pv-kpi"><span>Visites datées sur la période</span><strong data-pv="period">—</strong><small>Somme des jours disponibles</small></div><div class="pv-kpi"><span>Total cumulé</span><strong data-pv="total">—</strong><small class="pv-total-caption">Toutes les visites enregistrées</small></div><div class="pv-kpi"><span>Meilleur jour</span><strong data-pv="peak">—</strong><small data-pv="peakdate">—</small></div></div>
+<div class="pv-legend"><span class="pv-key"><i class="pv-dot line"></i>Cumul daté (axe gauche)</span><span class="pv-key"><i class="pv-dot"></i>Visites par jour (axe droit)</span></div>
+<div aria-label="Graphique interactif ; flèches gauche et droite pour changer de jour" class="pv-plot" role="group" tabindex="0"><svg aria-label="Graphique des visites quotidiennes et cumulées" role="img" viewBox="0 0 850 278"></svg><div class="pv-tooltip" hidden=""></div></div>
+<div aria-live="polite" class="pv-selected"></div><div class="pv-foot"><span class="pv-dates">—</span><span>UTC · Aujourd’hui en cours <button class="pv-reload" type="button">Actualiser</button></span></div>
+<p class="pv-sub" style="font-size:10px;margin-top:8px">Survole le graphique ou touche un jour. Les visites comptent des chargements de pages, pas des visiteurs uniques. Les installations du raccourci et la page 404 sont exclues.</p>
+</section>
             <div class="home-install-metric">
                 <span class="home-install-metric-label">Installations du raccourci détectées</span>
                 <strong class="home-install-metric-value" id="homeInstallCount">—</strong>
@@ -6619,6 +6670,7 @@ home_admin_markup = r"""
             statsModal.hidden = false;
             lockPageScroll();
             loadStats();
+            if (window.LegodingoHistory) window.LegodingoHistory.load();
         } catch (error) {
             if (String(error.message) === "CONFIG_ABSENTE") {
                 passwordError.textContent = "La configuration administrateur n'est pas encore installée sur le site.";
@@ -6668,8 +6720,116 @@ home_admin_markup = r"""
 })();
 </script>
 """
+home_admin_markup += r"""
+<script>
+(() => {
+'use strict';
+const P = document.querySelector('.pv-history');
+if (!P) return;
+const design=P.dataset.design;
+let data=[], totalAll=null, undated=0, requestId=0;
+const modal=document.getElementById('homeStatsModal');
+const status=P.querySelector('.pv-status');
+const reload=P.querySelector('.pv-reload');
+const labels={'all':'Tout le site','home':'Accueil','discord':'Discord','youtube':'YouTube','profile':'Profil Legodingo13','tutorials':'Tutoriels de jeu','detail':'Tutoriels individuels'};
+const nf=new Intl.NumberFormat('fr-FR');
+const n=v=>nf.format(v);
+const day=(s,full=false)=>new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:full?'long':'short',...(full?{year:'numeric'}:{}),timeZone:'UTC'}).format(new Date(s+'T12:00:00Z'));
+let range=30,scope='all',rows=[],selected=0,active=false,geom=null,lastX=null;
+const plot=P.querySelector('.pv-plot'),tip=P.querySelector('.pv-tooltip'),svg=P.querySelector('svg');
+const select=P.querySelector('.pv-scope');
+const ns='http://www.w3.org/2000/svg';
+function el(tag,attrs={},text=''){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text)e.textContent=text;return e;}
+function add(tag,attrs,text){let e=el(tag,attrs,text);svg.appendChild(e);return e;}
+function nice(v){if(v<=0)return 1;const pow=10**Math.floor(Math.log10(v));for(const m of [1,2,2.5,5,10])if(m*pow>=v)return m*pow;return 10*pow;}
+function values(){let cum=0;return data.map(d=>{let v=scope==='all'?Object.values(d.pages).reduce((a,b)=>a+b,0):d.pages[scope];cum+=v;return {date:d.date,daily:v,cum};});}
+function render(){
+ const full=values();rows=full.slice(range==='all'?0:-range);selected=rows.length-1;geom=null;tip.hidden=true;
+ if(!rows.length){svg.replaceChildren();P.querySelector('.pv-selected').textContent='Aucune donnée disponible.';P.querySelector('.pv-dates').textContent='—';P.querySelectorAll('[data-pv]').forEach(x=>x.textContent='—');return;}
+ const partial=range!=='all' && rows.length<range;
+ status.textContent=(partial?'Période disponible : '+rows.length+(rows.length===1?' jour sur ':' jours sur ')+range+'. ':'')+(undated>0?n(undated)+' visites anciennes sans date précise : incluses dans le total, mais pas dans la courbe ni les bâtons. ':'')+'Le premier jour disponible peut être incomplet.';
+ P.querySelector('.pv-kicker').textContent='Fréquentation · '+(scope==='all'?'toutes les pages du site':labels[scope]);
+ const total=rows.reduce((s,d)=>s+d.daily,0);const last=rows.at(-1);const peak=rows.reduce((a,b)=>b.daily>a.daily?b:a,rows[0]);
+ P.querySelector('[data-pv="period"]').textContent=n(total);P.querySelector('[data-pv="total"]').textContent=n(totalAll);P.querySelector('[data-pv="peak"]').textContent=n(peak.daily);P.querySelector('[data-pv="peakdate"]').textContent=day(peak.date,true);
+ P.querySelector('.pv-dates').textContent=day(rows[0].date,true)+' – '+day(last.date,true)+' · '+n(rows.length)+(rows.length===1?' jour':' jours');
+ P.querySelector('.pv-total-caption').textContent='Toutes les visites enregistrées';
+ draw();
+}
+function draw(){
+ if(!rows.length)return;
+ const w=Math.max(280,Math.round(plot.clientWidth||850));const mobile=w<480;const h=design==='c'?(mobile?285:326):(mobile?255:278);const l=mobile?35:48,r=design==='c'?13:(mobile?29:42),right=w-r,top=design==='c'?24:16,bottom=h-30,pw=right-l;
+ const bmax=nice(rows.reduce((m,d)=>Math.max(m,d.daily),0)*1.12);const cmax=nice(rows.at(-1).cum*1.02);
+ // Focus the cumulative axis on the selected time window, keeping the exact values in the tooltip.
+ let cmin=0;const cstart=rows[0].cum,cend=rows.at(-1).cum;
+ if(range!== 'all' && cstart>0 && cend-cstart<cend*.35){const step=nice(Math.max((cend-cstart)/3,1));cmin=Math.max(0,Math.floor((cstart-step*.25)/step)*step);}
+ let ctop=cmin?cmin+nice(Math.max(cend-cmin,1)*1.05):cmax;
+ const mid=design==='c'?Math.round(h*.46):bottom;const btop=design==='c'?mid+39:top;
+ const X=i=>l+(i+.5)*pw/rows.length;const YC=v=>mid-(v-cmin)/(ctop-cmin)*(mid-top);const YB=v=>bottom-v/bmax*(bottom-btop);
+ svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('height',h);svg.replaceChildren();
+ const defs=add('defs');const grad=el('linearGradient',{id:'pvFill',x1:'0',y1:'0',x2:'0',y2:'1'});grad.append(el('stop',{offset:'0%', 'stop-color':'var(--line)','stop-opacity':design==='b'?'.25':'.23'}),el('stop',{offset:'100%','stop-color':'var(--line)','stop-opacity':'.025'}));defs.append(grad);
+ // Separate vertical scales for cumulative and daily views; C uses two stacked plots.
+ for(let k=0;k<=4;k++){
+   const yy=top+(mid-top)*k/4;const cv=Math.round(ctop-(ctop-cmin)*k/4);add('line',{x1:l,x2:right,y1:yy,y2:yy,class:'pv-grid'});add('text',{x:l-6,y:yy+4,'text-anchor':'end'},n(cv));
+   if(design!=='c')add('text',{x:right+6,y:yy+4,'text-anchor':'start'},n(Math.round(bmax*(4-k)/4)));
+ }
+ if(design==='c'){
+   for(let k=0;k<=2;k++){const yy=btop+(bottom-btop)*k/2;add('line',{x1:l,x2:right,y1:yy,y2:yy,class:'pv-grid'});add('text',{x:l-6,y:yy+4,'text-anchor':'end'},n(Math.round(bmax*(2-k)/2)));}
+   add('text',{x:l,y:11,style:'fill:var(--line);font-weight:700'},'Cumul des visites');
+   add('text',{x:l,y:btop-12,style:'fill:var(--bars);font-weight:700'},'Visites par jour');
+ }
+ const line=rows.map((d,i)=>`${i?'L':'M'}${X(i).toFixed(2)},${YC(d.cum).toFixed(2)}`).join(' ');
+ add('path',{d:`${line} L${X(rows.length-1)},${mid} L${X(0)},${mid} Z`,fill:'url(#pvFill)'});
+ const bw=Math.min(35,Math.max(.7,pw/rows.length*.68));
+ const barGroup=add('g',{class:'pv-bars'});
+ rows.forEach((d,i)=>{if(d.daily)barGroup.appendChild(el('rect',{x:X(i)-bw/2,y:YB(d.daily),width:bw,height:bottom-YB(d.daily),rx:Math.min(3,bw/3)}));});
+ add('path',{d:line,class:'pv-cum'});if(rows.length===1)add('circle',{cx:X(0),cy:YC(rows[0].cum),r:3.5,fill:'var(--line)'});
+ const count=rows.length<=7?Math.min(rows.length,mobile?4:7):(mobile?4:7);let seen=new Set();for(let j=0;j<count;j++){let i=count===1?0:Math.round(j*(rows.length-1)/(count-1));if(seen.has(i))continue;seen.add(i);let x=X(i);let anchor='middle';if(j===0){x=l;anchor='start';}if(j===count-1){x=right;anchor='end';}add('text',{x,y:h-8,'text-anchor':anchor},day(rows[i].date));}
+ const guide=add('line',{class:'pv-guide',x1:0,x2:0,y1:top,y2:bottom,visibility:'hidden'});
+ const marker=add('circle',{class:'pv-marker',r:4,cx:0,cy:0,visibility:'hidden'});
+ const highlight=add('rect',{fill:'var(--bars)',opacity:'.20',width:Math.max(3,pw/rows.length),height:bottom-btop,y:btop,x:0,visibility:'hidden'});
+ geom={w,h,l,right,top,bottom,pw,X,YC,guide,marker,highlight};
+ show(selected,active);
+}
+function show(i,popup=true){if(!geom||!rows.length)return;selected=Math.max(0,Math.min(rows.length-1,i));const d=rows[selected];const {w, X, YC, guide, marker, highlight}=geom;const x=X(selected);guide.setAttribute('x1',x);guide.setAttribute('x2',x);marker.setAttribute('cx',x);marker.setAttribute('cy',YC(d.cum));highlight.setAttribute('x',x-Number(highlight.getAttribute('width'))/2);for(const o of [guide,marker,highlight])o.setAttribute('visibility',popup?'visible':'hidden');
+ P.querySelector('.pv-selected').innerHTML=`<strong>${day(d.date,true)}</strong><span>Visites du jour : <strong>${n(d.daily)}</strong> &nbsp;·&nbsp; Cumul : <strong>${n(d.cum)}</strong></span>`;
+ tip.innerHTML=`<b>${day(d.date,true)}</b><div><span>Visites du jour</span><strong>${n(d.daily)}</strong></div><div><span>Cumul</span><strong>${n(d.cum)}</strong></div>`;tip.hidden=!popup;
+ if(popup){let px=x*plot.clientWidth/w;let tw=tip.offsetWidth;let tx=px+11;if(tx+tw>plot.clientWidth)tx=px-tw-11;tip.style.left=Math.max(0,Math.min(tx,plot.clientWidth-tw))+'px';tip.style.top='12px';}
+}
+function pointer(e){if(!geom||!rows.length)return;const rect=svg.getBoundingClientRect();const x=(e.clientX-rect.left)*geom.w/rect.width;active=true;show(Math.floor((x-geom.l)/geom.pw*rows.length));}
+plot.addEventListener('pointermove',pointer);plot.addEventListener('pointerdown',pointer);plot.addEventListener('pointerleave',()=>{active=false;show(selected,false);});plot.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();active=true;show(e.key==='Home'?0:e.key==='End'?rows.length-1:selected+(e.key==='ArrowRight'?1:-1));}});plot.addEventListener('blur',()=>{active=false;show(selected,false);});
+P.querySelectorAll('[data-range]').forEach(btn=>btn.addEventListener('click',()=>{range=btn.dataset.range==='all'?'all':Number(btn.dataset.range);P.querySelectorAll('[data-range]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));active=false;render();}));
+if(select)select.addEventListener('change',()=>{scope=select.value;active=false;render();});
+new ResizeObserver(()=>{if(plot.clientWidth>0 && rows.length)draw();}).observe(plot);
+function clearChart(){data=[];rows=[];geom=null;tip.hidden=true;svg.replaceChildren();P.querySelectorAll('[data-pv]').forEach(e=>e.textContent='—');P.querySelector('.pv-selected').textContent='';P.querySelector('.pv-dates').textContent='—';}
+const validCount=v=>Number.isSafeInteger(v)&&v>=0;
+const validDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s+'T00:00:00Z'))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
+async function load(){
+ const id=++requestId;clearChart();status.textContent='Chargement de l’historique…';reload.disabled=true;
+ try {
+  const backend=modal.dataset.historyBackend;if(!backend)throw new Error('Cloudflare non configuré');
+  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);
+  let response;try {response=await fetch(backend+'/daily',{cache:'no-store',signal:controller.signal,headers:{Accept:'application/json'}});if(!response.ok)throw new Error('HTTP '+response.status);var result=await response.json();}finally{clearTimeout(timer);}
+  if(id!==requestId)return;
+  if(!result||result.version!==1||!Array.isArray(result.days)||!validCount(result.total)||!validDate(result.today)||!validDate(result.start)||result.start>result.today)throw new Error('Réponse historique invalide');
+  const map=new Map();let recorded=0;
+  for(const d of result.days){if(!validDate(d.day)||!validCount(d.visits)||d.day<result.start||d.day>result.today||map.has(d.day))throw new Error('Jour invalide');map.set(d.day,d.visits);recorded+=d.visits;}
+  if(!validCount(recorded)||recorded>result.total)throw new Error('Totaux incohérents');
+  const start=Date.parse(result.start+'T00:00:00Z'),end=Date.parse(result.today+'T00:00:00Z');
+  if(end-start>100*366*86400000)throw new Error('Période invalide');
+  for(let t=start;t<=end;t+=86400000){const date=new Date(t).toISOString().slice(0,10);data.push({date,pages:{all:map.get(date)||0}});}
+  totalAll=result.total;undated=totalAll-recorded;active=false;render();
+ }catch(error){if(id===requestId){clearChart();status.textContent='Historique indisponible : '+(error.name==='AbortError'?'délai dépassé':error.message)+'. Les compteurs habituels restent indépendants. Clique sur Actualiser pour réessayer.';}}
+ finally{if(id===requestId)reload.disabled=false;}
+}
+reload.addEventListener('click',load);
+window.LegodingoHistory={load};
+})();
+
+</script>
+"""
 home_admin_markup = (home_admin_markup
     .replace("__PAGEVIEWS_SITE__", PAGEVIEWS_SITE)
+    .replace("__HISTORY_BACKEND__", html.escape(PAGEVIEWS_BACKEND, quote=True))
     .replace("__INSTALL_PATH__", PAGEVIEWS_INSTALL_PATH)
     .replace("__HOME_PATH__", PAGEVIEWS_BASE_PATH + "/")
     .replace("__DISCORD_PATH__", PAGEVIEWS_BASE_PATH + "/discord.html")
