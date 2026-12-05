@@ -7238,7 +7238,7 @@ document.addEventListener("DOMContentLoaded", function () {{
             <a class="tile" href="{SATURNE_URL}" target="_blank" rel="noopener noreferrer">
                 <img src="foe_saturne.png" loading="lazy" decoding="async" class="tile-logo third-party-logo wide" alt="Logo Saturne of Empires">
                 <div class="tile-title">Saturne</div>
-                <div class="tile-detail">Site de fans français consacré à Forge of Empires.</div>
+                <div class="tile-detail">Site internet français consacré à Forge of Empires.</div>
                 <div class="external-badge">SITE TIERS</div>
             </a>
         </div>
