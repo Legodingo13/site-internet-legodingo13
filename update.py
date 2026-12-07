@@ -5678,6 +5678,118 @@ MOTIF_SCRIPT = r"""
 """
 
 
+# Partage des cinq pages principales — proposition D validée.
+HOME_SHARE_CSS = r"""
+.home-share-widget{font-family:inherit;color:#fff;text-align:left;box-sizing:border-box;min-width:0}
+.home-share-widget *{box-sizing:border-box}
+.home-share-widget button,.home-share-widget select{font:inherit;cursor:pointer}
+.home-share-widget svg{width:24px;height:24px;flex-shrink:0;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.home-share-widget .share-title{font-size:17px;font-weight:800;line-height:1.25;color:#fff}
+.home-share-widget .share-controls{display:flex;align-items:stretch;gap:8px;min-width:0}
+.home-share-widget .share-select{min-width:0;max-width:100%;width:100%;font-size:14px;color:#f4f3f5;background:#23232a;border:1px solid #ffffff24;border-radius:10px;padding:10px 12px;color-scheme:dark;min-height:43px}
+.home-share-widget .share-copy{display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;min-height:43px;font-size:14px;padding:10px 14px;border:1px solid #e6b56c80;border-radius:10px;box-shadow:0 6px 16px #c47a2b18;font-weight:750}
+.home-share-widget .share-copy svg{width:17px;height:17px}
+.home-share-widget .share-copy:hover{transform:translateY(-1px)}
+.home-share-widget .share-copy.is-copied{background:#285b43;color:#e3ffec;border-color:#70a988;box-shadow:none}
+.home-share-widget .share-status{display:none;font-size:12px;color:#acdcbf;line-height:1.45;margin-top:8px;overflow-wrap:anywhere}
+.home-share-widget .share-status:not(:empty){display:block}
+.home-share-widget .share-fallback{width:100%;padding:8px;background:#17171b;border:1px solid #fff3;border-radius:6px;color:#fff;margin-top:8px;font-size:12px}
+.home-share-widget .share-fallback[hidden]{display:none}
+.home-share-widget.share-d{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;margin:25px 0 0;padding:16px 8px 0;border-top:1px solid #ffffff15}
+.home-share-widget.share-d .share-title{font-size:15px;color:#ead6b9}
+.home-share-widget.share-d .share-controls{flex:0 1 345px}
+.home-share-widget.share-d .share-select{background:#ffffff08}
+.home-share-widget.share-d .share-copy{background:#ffffff08;color:#f5d2a0;border:1px solid #d6aa5860;box-shadow:none}
+.home-share-widget.share-d .share-copy.is-copied{background:#285b43;color:#e3ffec}
+.home-share-widget.share-d .share-status,.home-share-widget.share-d .share-fallback{flex:0 0 100%;text-align:center;margin:0}
+.home-share-widget button:focus-visible,.home-share-widget select:focus-visible{outline:2px solid #ffc979;outline-offset:3px}
+@media(max-width:480px){.home-share-widget .share-title{font-size:15px}.home-share-widget .share-select{font-size:13px;padding:9px 7px}.home-share-widget .share-copy{font-size:12px;padding:9px 10px;gap:5px}.home-share-widget .share-copy svg{width:14px;height:14px}.home-share-widget.share-d{gap:10px}.home-share-widget.share-d .share-controls{flex-basis:100%}}
+
+.home-share-widget.share-d .share-controls{min-width:0;max-width:100%}.home-share-widget .share-select{flex:1 1 0;min-width:0}.home-share-widget .share-copy{flex:0 0 auto}
+"""
+HOME_SHARE_MARKUP = f"""
+<section id="homeShareWidget" class="home-share-widget share-d" aria-label="Partager le site">
+    <div style="display:flex;align-items:center;gap:9px;color:#e8bc83">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg>
+        <span class="share-title">Partage le site à ton entourage</span>
+    </div>
+    <div class="share-controls">
+        <select class="share-select" aria-label="Page à partager">
+            <option value="{SITE_BASE}">Lien principal du site</option>
+            <option value="{SITE_BASE}discord.html">Page Discord</option>
+            <option value="{SITE_BASE}youtube.html">Page YouTube</option>
+            <option value="{SITE_BASE}profil.html">Page Profil</option>
+            <option value="{SITE_BASE}tutoriels.html">Page Tutoriels</option>
+        </select>
+        <button type="button" class="primary-button gold-button share-copy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><span>Copier le lien</span></button>
+    </div>
+    <div class="share-status" role="status" aria-live="polite"></div>
+    <input type="text" class="share-fallback" aria-label="Lien à copier manuellement" readonly hidden>
+</section>
+"""
+HOME_SHARE_SCRIPT = r"""
+<script>
+(() => {
+    const root = document.getElementById('homeShareWidget');
+    if (!root) return;
+    const sel = root.querySelector('.share-select');
+    const btn = root.querySelector('.share-copy');
+    const status = root.querySelector('.share-status');
+    const fallback = root.querySelector('.share-fallback');
+    const original = btn.innerHTML;
+    const check = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
+    let timer, pending = false, revision = 0;
+    function reset() {
+        clearTimeout(timer);
+        btn.classList.remove('is-copied');
+        btn.innerHTML = original;
+        status.textContent = '';
+        fallback.hidden = true;
+    }
+    sel.addEventListener('change', () => { revision++; reset(); });
+    btn.addEventListener('click', async () => {
+        if (pending) return;
+        pending = true;
+        reset();
+        const url = sel.value, currentRevision = revision;
+        let ok = false;
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(url);
+                ok = true;
+            }
+        } catch (_) {}
+        if (!ok) {
+            const t = document.createElement('textarea');
+            t.value = url;
+            t.setAttribute('readonly', '');
+            t.style.cssText = 'position:fixed;left:0;top:0;opacity:0;pointer-events:none';
+            root.append(t);
+            t.select();
+            t.setSelectionRange(0, t.value.length);
+            try { ok = document.execCommand('copy'); } catch (_) {}
+            t.remove();
+        }
+        pending = false;
+        if (currentRevision !== revision) return;
+        if (ok) {
+            btn.classList.add('is-copied');
+            btn.innerHTML = check + '<span>Lien copié !</span>';
+            status.textContent = 'Tu peux maintenant coller ce lien dans un message.';
+            timer = setTimeout(reset, 3800);
+        } else {
+            fallback.value = url;
+            fallback.hidden = false;
+            fallback.focus();
+            fallback.select();
+            fallback.setSelectionRange(0, fallback.value.length);
+            status.textContent = 'Copie automatique bloquée par ton navigateur. Le lien est sélectionné : Ctrl + C, ou appui long sur téléphone.';
+        }
+    });
+})();
+</script>
+"""
+
 def shell(filename, active, title, description, body, robots="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1", og_image="logo.png", og_type="website", canonical_override=None, structured_data=None):
     canonical = canonical_override or (SITE_BASE + ("" if filename == "index.html" else filename))
     og_image_url = og_image if str(og_image).startswith(("http://", "https://")) else SITE_BASE + str(og_image).lstrip("/")
@@ -5703,6 +5815,7 @@ def shell(filename, active, title, description, body, robots="index, follow, max
     has_motifs = filename in ("index.html", "discord.html", "youtube.html")
     motif_style = f"<style>{MOTIF_CSS}</style>" if has_motifs else ""
     motif_script = MOTIF_SCRIPT if has_motifs else ""
+    home_share_style = f"<style>{HOME_SHARE_CSS}</style>" if filename == "index.html" else ""
 
     page = f"""<!DOCTYPE html>
 <html lang="fr">
@@ -5751,6 +5864,7 @@ window.addEventListener("appinstalled", function () {{
 {json_ld_markup}
 <style>{CSS}</style>
 {motif_style}
+{home_share_style}
 </head>
 <body>
 <main class="page">
@@ -7328,6 +7442,8 @@ document.addEventListener("DOMContentLoaded", function () {{
 </section>
 
 </div>
+{HOME_SHARE_MARKUP}
+{HOME_SHARE_SCRIPT}
 {HOME_ACCORDION_SCRIPT}
 {home_admin_markup}
 """
