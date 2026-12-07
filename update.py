@@ -5715,7 +5715,7 @@ HOME_SHARE_MARKUP = f"""
     </div>
     <div class="share-controls">
         <select class="share-select" aria-label="Page à partager">
-            <option value="{SITE_BASE}">Lien principal du site</option>
+            <option value="https://legodingo13.github.io/">Lien principal du site</option>
             <option value="{SITE_BASE}discord.html">Page Discord</option>
             <option value="{SITE_BASE}youtube.html">Page YouTube</option>
             <option value="{SITE_BASE}profil.html">Page Profil</option>
